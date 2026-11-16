@@ -36,7 +36,7 @@ class ServiceHistoryController extends Controller
     {
         $serviceOrders = ServiceOrder::query()
             ->where('customer_id', $request->user()->getKey())
-            ->whereIn('status', [ServiceOrderStatus::Completed, ServiceOrderStatus::PickedUp])
+            ->whereIn('status', ServiceOrderStatus::lockedCases())
             ->with(['motorcycle', 'services.serviceType', 'parts.sparepart', 'invoice'])
             ->orderByDesc('completed_at')
             ->orderByDesc('id')

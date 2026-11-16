@@ -54,7 +54,7 @@ class ServiceOrderSeeder extends Seeder
         $first = $serviceOrders->get(0);
 
         if ($first instanceof ServiceOrder) {
-            $assignServiceOrderMechanic->handle($first, $mechanic, MechanicAssignmentRole::Lead);
+            $assignServiceOrderMechanic->handle($first, $mechanic, $admin, MechanicAssignmentRole::Lead);
         }
 
         $second = $serviceOrders->get(1);
@@ -63,7 +63,7 @@ class ServiceOrderSeeder extends Seeder
             return;
         }
 
-        $assignServiceOrderMechanic->handle($second, $mechanic, MechanicAssignmentRole::Assistant);
+        $assignServiceOrderMechanic->handle($second, $mechanic, $admin, MechanicAssignmentRole::Assistant);
 
         $transitionServiceOrderStatus->handle($second, ServiceOrderStatus::BeingInspected, $admin);
         $second = $transitionServiceOrderStatus->handle($second, ServiceOrderStatus::InProgress, $admin);

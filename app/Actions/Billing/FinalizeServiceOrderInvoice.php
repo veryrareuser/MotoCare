@@ -63,7 +63,7 @@ class FinalizeServiceOrderInvoice
             $invoice->update([
                 'issued_at' => $locked->completed_at ?? now(),
                 'finalized_at' => now(),
-                'remaining_amount' => round($total - $paid, 2),
+                'remaining_amount' => Invoice::remainingFor($total, $paid),
                 'payment_status' => InvoiceStatus::forAmounts($paid, $total),
             ]);
 

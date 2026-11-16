@@ -74,7 +74,7 @@ class RecordInvoicePayment
 
             $locked->update([
                 'paid_amount' => $paid,
-                'remaining_amount' => round($total - $paid, 2),
+                'remaining_amount' => Invoice::remainingFor($total, $paid),
                 'payment_status' => InvoiceStatus::forAmounts($paid, $total),
             ]);
 

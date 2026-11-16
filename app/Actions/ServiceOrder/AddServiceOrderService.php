@@ -7,7 +7,9 @@ use App\Models\Invoice;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderService;
 use App\Models\ServiceType;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class AddServiceOrderService
@@ -25,7 +27,10 @@ class AddServiceOrderService
         ServiceOrder $serviceOrder,
         ServiceType $serviceType,
         float $quantity,
+        User $actor,
     ): ServiceOrderService {
+        Gate::forUser($actor)->authorize('recordService', $serviceOrder);
+
         return DB::transaction(function () use ($serviceOrder, $serviceType, $quantity): ServiceOrderService {
             $locked = ServiceOrder::query()
                 ->whereKey($serviceOrder->getKey())

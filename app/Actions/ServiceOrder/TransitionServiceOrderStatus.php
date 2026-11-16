@@ -9,6 +9,7 @@ use App\Models\ServiceOrder;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class TransitionServiceOrderStatus
@@ -33,6 +34,8 @@ class TransitionServiceOrderStatus
         ?string $notes = null,
         ?int $odometerOut = null,
     ): ServiceOrder {
+        Gate::forUser($actor)->authorize('updateStatus', $serviceOrder);
+
         return DB::transaction(function () use ($serviceOrder, $newStatus, $actor, $notes, $odometerOut): ServiceOrder {
             $locked = ServiceOrder::query()
                 ->whereKey($serviceOrder->getKey())

@@ -11,6 +11,7 @@ use App\Models\ServiceType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ServiceOrderWorkflowTest extends TestCase
@@ -309,6 +310,86 @@ class ServiceOrderWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Servis besar')
             ->assertSee('Rp 250.000');
+    }
+
+    /**
+     * The workflow the workshop runs, written out as the expected result
+     * instead of being derived from the enum, so a change to the enum cannot
+     * quietly shrink this test.
+     */
+    private const ALLOWED_TRANSITIONS = [
+        'waiting_queue to being_inspected',
+        'being_inspected to in_progress',
+        'in_progress to completed',
+        'completed to picked_up',
+    ];
+
+    /**
+     * Every status pair the linear workflow does not allow.
+     *
+     * @return array<string, array{ServiceOrderStatus, ServiceOrderStatus}>
+     */
+    public static function disallowedTransitions(): array
+    {
+        $cases = [];
+
+        foreach (ServiceOrderStatus::cases() as $from) {
+            foreach (ServiceOrderStatus::cases() as $to) {
+                $key = $from->value.' to '.$to->value;
+
+                if ($from === $to || in_array($key, self::ALLOWED_TRANSITIONS, true)) {
+                    continue;
+                }
+
+                $cases[$key] = [$from, $to];
+            }
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('disallowedTransitions')]
+    public function test_a_work_order_rejects_a_status_outside_the_linear_workflow(
+        ServiceOrderStatus $from,
+        ServiceOrderStatus $to,
+    ): void {
+        $mechanic = User::factory()->role(UserRole::Mechanic)->create();
+        $serviceOrder = $this->workOrder(attributes: ['status' => $from]);
+        $url = '/staff/service-orders/'.$serviceOrder->id;
+
+        $this->actingAs($mechanic)
+            ->from($url)
+            ->patch($url.'/status', ['status' => $to->value])
+            ->assertRedirect($url)
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame($from, $serviceOrder->fresh()->status);
+        $this->assertSame(0, $serviceOrder->statusLogs()->count());
+    }
+
+    public function test_services_cannot_be_removed_after_completion(): void
+    {
+        $mechanic = User::factory()->role(UserRole::Mechanic)->create();
+        $serviceOrder = $this->workOrder(attributes: [
+            'status' => ServiceOrderStatus::Completed,
+            'odometer_out' => 10050,
+            'completed_at' => now(),
+        ]);
+        $line = ServiceOrderService::factory()->create([
+            'service_order_id' => $serviceOrder->id,
+            'description' => 'Servis besar',
+            'quantity' => 1,
+            'unit_price_snapshot' => 250000,
+        ]);
+        $url = '/staff/service-orders/'.$serviceOrder->id;
+
+        $this->actingAs($mechanic)
+            ->from($url)
+            ->delete($url.'/services/'.$line->id)
+            ->assertRedirect($url)
+            ->assertSessionHasErrors('service');
+
+        $this->assertDatabaseHas('service_order_services', ['id' => $line->id]);
     }
 
     /**

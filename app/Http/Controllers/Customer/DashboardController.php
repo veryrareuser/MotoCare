@@ -45,7 +45,7 @@ class DashboardController extends Controller
 
         $recentHistory = ServiceOrder::query()
             ->where('customer_id', $user->getKey())
-            ->whereIn('status', [ServiceOrderStatus::Completed, ServiceOrderStatus::PickedUp])
+            ->whereIn('status', ServiceOrderStatus::lockedCases())
             ->with(['motorcycle', 'services', 'invoice'])
             ->orderByDesc('completed_at')
             ->orderByDesc('id')

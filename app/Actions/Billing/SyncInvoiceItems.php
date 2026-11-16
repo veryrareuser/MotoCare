@@ -37,7 +37,7 @@ class SyncInvoiceItems
             $subtotal = 0.0;
 
             foreach ($serviceOrder->services()->get() as $service) {
-                $lineTotal = $this->lineTotal($service->quantity, $service->unit_price_snapshot);
+                $lineTotal = $service->lineTotal();
                 $subtotal += $lineTotal;
 
                 $items[] = [
@@ -52,7 +52,7 @@ class SyncInvoiceItems
             }
 
             foreach ($serviceOrder->parts()->with('sparepart')->get() as $part) {
-                $lineTotal = $this->lineTotal($part->quantity, $part->unit_price_snapshot);
+                $lineTotal = $part->lineTotal();
                 $subtotal += $lineTotal;
 
                 $items[] = [
@@ -79,23 +79,18 @@ class SyncInvoiceItems
             $locked->items()->createMany($items);
 
             $depositAmount = $locked->deposit_required && $locked->deposit_percentage !== null
-                ? round($total * (float) $locked->deposit_percentage / 100, 2)
+                ? Invoice::depositFor($total, (float) $locked->deposit_percentage)
                 : null;
 
             $locked->update([
                 'subtotal' => $subtotal,
                 'total_amount' => $total,
-                'remaining_amount' => round($total - $paid, 2),
+                'remaining_amount' => Invoice::remainingFor($total, $paid),
                 'payment_status' => InvoiceStatus::forAmounts($paid, $total),
                 'deposit_amount' => $depositAmount,
             ]);
 
             return $locked->load('items');
         });
-    }
-
-    private function lineTotal(float|string $quantity, float|string $unitPrice): float
-    {
-        return round((float) $quantity * (float) $unitPrice, 2);
     }
 }

@@ -6,7 +6,9 @@ use App\Actions\Billing\SyncInvoiceItems;
 use App\Models\Invoice;
 use App\Models\ServiceOrder;
 use App\Models\ServiceOrderService;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class RemoveServiceOrderService
@@ -20,8 +22,10 @@ class RemoveServiceOrderService
      *
      * @throws ValidationException
      */
-    public function handle(ServiceOrder $serviceOrder, ServiceOrderService $line): void
+    public function handle(ServiceOrder $serviceOrder, ServiceOrderService $line, User $actor): void
     {
+        Gate::forUser($actor)->authorize('recordService', $serviceOrder);
+
         DB::transaction(function () use ($serviceOrder, $line): void {
             $locked = ServiceOrder::query()
                 ->whereKey($serviceOrder->getKey())
@@ -34,7 +38,7 @@ class RemoveServiceOrderService
                 ]);
             }
 
-            $invoice = $locked->invoice()->first();
+            $invoice = $locked->invoice()->lockForUpdate()->first();
 
             if ($invoice instanceof Invoice && (float) $invoice->paid_amount > 0) {
                 throw ValidationException::withMessages([

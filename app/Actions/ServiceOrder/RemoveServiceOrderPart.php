@@ -11,6 +11,7 @@ use App\Models\ServiceOrderPart;
 use App\Models\Sparepart;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class RemoveServiceOrderPart
@@ -30,6 +31,8 @@ class RemoveServiceOrderPart
      */
     public function handle(ServiceOrder $serviceOrder, ServiceOrderPart $line, User $actor): void
     {
+        Gate::forUser($actor)->authorize('recordPart', $serviceOrder);
+
         DB::transaction(function () use ($serviceOrder, $line, $actor): void {
             $locked = ServiceOrder::query()
                 ->whereKey($serviceOrder->getKey())
@@ -42,7 +45,7 @@ class RemoveServiceOrderPart
                 ]);
             }
 
-            $invoice = $locked->invoice()->first();
+            $invoice = $locked->invoice()->lockForUpdate()->first();
 
             if ($invoice instanceof Invoice && (float) $invoice->paid_amount > 0) {
                 throw ValidationException::withMessages([

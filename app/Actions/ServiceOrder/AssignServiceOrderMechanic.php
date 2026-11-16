@@ -8,6 +8,7 @@ use App\Models\ServiceOrder;
 use App\Models\ServiceOrderMechanic;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class AssignServiceOrderMechanic
@@ -24,8 +25,11 @@ class AssignServiceOrderMechanic
     public function handle(
         ServiceOrder $serviceOrder,
         User $mechanic,
+        User $actor,
         ?MechanicAssignmentRole $role = null,
     ): ServiceOrderMechanic {
+        Gate::forUser($actor)->authorize('assignMechanic', $serviceOrder);
+
         return DB::transaction(function () use ($serviceOrder, $mechanic, $role): ServiceOrderMechanic {
             $locked = ServiceOrder::query()
                 ->whereKey($serviceOrder->getKey())

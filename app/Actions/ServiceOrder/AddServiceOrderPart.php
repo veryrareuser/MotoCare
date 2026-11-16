@@ -11,6 +11,7 @@ use App\Models\ServiceOrderPart;
 use App\Models\Sparepart;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class AddServiceOrderPart
@@ -35,6 +36,8 @@ class AddServiceOrderPart
         float $quantity,
         User $actor,
     ): ServiceOrderPart {
+        Gate::forUser($actor)->authorize('recordPart', $serviceOrder);
+
         return DB::transaction(function () use ($serviceOrder, $sparepart, $quantity, $actor): ServiceOrderPart {
             $locked = ServiceOrder::query()
                 ->whereKey($serviceOrder->getKey())

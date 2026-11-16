@@ -59,7 +59,7 @@ class ServiceOrderPart extends Model
 
     public function lineTotal(): float
     {
-        return (float) $this->quantity * (float) $this->unit_price_snapshot;
+        return round((float) $this->quantity * (float) $this->unit_price_snapshot, 2);
     }
 
     public function formattedPrice(): string

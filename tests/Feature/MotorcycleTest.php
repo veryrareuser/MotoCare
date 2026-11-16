@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\Motorcycle;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -250,5 +251,42 @@ class MotorcycleTest extends TestCase
         $staff = User::factory()->role(UserRole::Admin)->create();
 
         $this->actingAs($staff)->get('/motorcycles')->assertForbidden();
+    }
+
+    public function test_the_database_rejects_a_license_plate_that_is_already_taken(): void
+    {
+        $customer = User::factory()->create();
+
+        Motorcycle::factory()->create([
+            'user_id' => $customer->id,
+            'license_plate' => 'B 1234 ABC',
+        ]);
+
+        $this->expectException(QueryException::class);
+
+        Motorcycle::factory()->create([
+            'user_id' => $customer->id,
+            'license_plate' => 'B 1234 ABC',
+        ]);
+    }
+
+    public function test_the_database_allows_reusing_the_plate_of_a_deleted_motorcycle(): void
+    {
+        $customer = User::factory()->create();
+
+        $deleted = Motorcycle::factory()->create([
+            'user_id' => $customer->id,
+            'license_plate' => 'B 1234 ABC',
+        ]);
+
+        $deleted->delete();
+
+        $reused = Motorcycle::factory()->create([
+            'user_id' => $customer->id,
+            'license_plate' => 'B 1234 ABC',
+        ]);
+
+        $this->assertNotNull($reused->id);
+        $this->assertNull($reused->fresh()->deleted_at);
     }
 }

@@ -10,6 +10,7 @@ use App\Models\ServiceOrder;
 use App\Models\ServiceOrderService;
 use App\Models\ServiceType;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class ServiceOrderServiceController extends Controller
@@ -28,6 +29,7 @@ class ServiceOrderServiceController extends Controller
             $serviceOrder,
             $serviceType,
             $request->float('quantity'),
+            $request->user(),
         );
 
         return back()->with('success', 'Layanan ditambahkan ke work order.');
@@ -37,6 +39,7 @@ class ServiceOrderServiceController extends Controller
      * Remove a service line from the work order.
      */
     public function destroy(
+        Request $request,
         ServiceOrder $serviceOrder,
         ServiceOrderService $line,
         RemoveServiceOrderService $removeServiceOrderService,
@@ -45,7 +48,7 @@ class ServiceOrderServiceController extends Controller
 
         abort_unless($line->service_order_id === $serviceOrder->getKey(), 404);
 
-        $removeServiceOrderService->handle($serviceOrder, $line);
+        $removeServiceOrderService->handle($serviceOrder, $line, $request->user());
 
         return back()->with('success', 'Layanan dihapus dari work order.');
     }

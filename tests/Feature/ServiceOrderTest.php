@@ -6,9 +6,11 @@ use App\Enums\ServiceOrderStatus;
 use App\Enums\UserRole;
 use App\Models\Motorcycle;
 use App\Models\ServiceOrder;
+use App\Models\ServiceOrderMechanic;
 use App\Models\ServiceType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -297,6 +299,93 @@ class ServiceOrderTest extends TestCase
 
         $this->assertSame(3, $serviceOrder->mechanicAssignments()->count());
         $this->assertSame(2, $serviceOrder->activeMechanicAssignments()->count());
+    }
+
+    public function test_mechanics_cannot_be_assigned_after_completion(): void
+    {
+        $admin = User::factory()->role(UserRole::Admin)->create();
+        $mechanic = User::factory()->role(UserRole::Mechanic)->create();
+        $serviceOrder = $this->workOrder(attributes: [
+            'status' => ServiceOrderStatus::Completed,
+            'odometer_out' => 10050,
+            'completed_at' => now(),
+        ]);
+        $url = '/staff/service-orders/'.$serviceOrder->id;
+
+        $this->actingAs($admin)
+            ->from($url)
+            ->post($url.'/mechanics', [
+                'mechanic_id' => $mechanic->id,
+                'assignment_role' => 'lead',
+            ])
+            ->assertRedirect($url)
+            ->assertSessionHasErrors('mechanic_id');
+
+        $this->assertSame(0, $serviceOrder->mechanicAssignments()->count());
+    }
+
+    public function test_mechanic_assignments_cannot_be_released_after_completion(): void
+    {
+        $admin = User::factory()->role(UserRole::Admin)->create();
+        $mechanic = User::factory()->role(UserRole::Mechanic)->create();
+        $serviceOrder = $this->workOrder(attributes: [
+            'status' => ServiceOrderStatus::Completed,
+            'odometer_out' => 10050,
+            'completed_at' => now(),
+        ]);
+        $assignment = ServiceOrderMechanic::factory()->create([
+            'service_order_id' => $serviceOrder->id,
+            'mechanic_id' => $mechanic->id,
+        ]);
+        $url = '/staff/service-orders/'.$serviceOrder->id;
+
+        $this->actingAs($admin)
+            ->from($url)
+            ->delete($url.'/mechanics/'.$assignment->id)
+            ->assertRedirect($url)
+            ->assertSessionHasErrors('mechanic_id');
+
+        $this->assertNull($assignment->fresh()->unassigned_at);
+        $this->assertSame(1, $serviceOrder->activeMechanicAssignments()->count());
+    }
+
+    public function test_the_database_rejects_a_second_active_assignment_of_the_same_mechanic(): void
+    {
+        $mechanic = User::factory()->role(UserRole::Mechanic)->create();
+        $serviceOrder = $this->workOrder();
+
+        ServiceOrderMechanic::factory()->create([
+            'service_order_id' => $serviceOrder->id,
+            'mechanic_id' => $mechanic->id,
+        ]);
+
+        $this->expectException(QueryException::class);
+
+        ServiceOrderMechanic::factory()->create([
+            'service_order_id' => $serviceOrder->id,
+            'mechanic_id' => $mechanic->id,
+        ]);
+    }
+
+    public function test_the_database_allows_reassigning_a_released_mechanic(): void
+    {
+        $mechanic = User::factory()->role(UserRole::Mechanic)->create();
+        $serviceOrder = $this->workOrder();
+
+        $released = ServiceOrderMechanic::factory()->create([
+            'service_order_id' => $serviceOrder->id,
+            'mechanic_id' => $mechanic->id,
+        ]);
+
+        $released->update(['unassigned_at' => now()]);
+
+        $reassigned = ServiceOrderMechanic::factory()->create([
+            'service_order_id' => $serviceOrder->id,
+            'mechanic_id' => $mechanic->id,
+        ]);
+
+        $this->assertNotNull($reassigned->id);
+        $this->assertNull($reassigned->fresh()->unassigned_at);
     }
 
     /**

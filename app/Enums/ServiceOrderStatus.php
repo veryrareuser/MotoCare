@@ -64,7 +64,17 @@ enum ServiceOrderStatus: string
      */
     public function isLocked(): bool
     {
-        return in_array($this, [self::Completed, self::PickedUp], strict: true);
+        return in_array($this, self::lockedCases(), strict: true);
+    }
+
+    /**
+     * Statuses where the work order is closed for service and part changes.
+     *
+     * @return list<self>
+     */
+    public static function lockedCases(): array
+    {
+        return [self::Completed, self::PickedUp];
     }
 
     /**
@@ -74,6 +84,9 @@ enum ServiceOrderStatus: string
      */
     public static function activeCases(): array
     {
-        return [self::WaitingQueue, self::BeingInspected, self::InProgress];
+        return array_values(array_filter(
+            self::cases(),
+            fn (self $status): bool => ! $status->isLocked(),
+        ));
     }
 }

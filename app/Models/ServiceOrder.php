@@ -165,21 +165,21 @@ class ServiceOrder extends Model
 
     public function totalServiceAmount(): float
     {
-        return (float) $this->services->sum(
+        return round((float) $this->services->sum(
             fn (ServiceOrderService $service): float => $service->lineTotal(),
-        );
+        ), 2);
     }
 
     public function totalPartAmount(): float
     {
-        return (float) $this->parts->sum(
+        return round((float) $this->parts->sum(
             fn (ServiceOrderPart $part): float => $part->lineTotal(),
-        );
+        ), 2);
     }
 
     public function totalAmount(): float
     {
-        return $this->totalServiceAmount() + $this->totalPartAmount();
+        return round($this->totalServiceAmount() + $this->totalPartAmount(), 2);
     }
 
     public function formattedServiceAmount(): string

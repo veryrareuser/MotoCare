@@ -177,6 +177,22 @@ class Invoice extends Model
         return $this->payments()->exists();
     }
 
+    /**
+     * The amount still owed on an invoice of $total with $paid already settled.
+     */
+    public static function remainingFor(float $total, float $paid): float
+    {
+        return round($total - $paid, 2);
+    }
+
+    /**
+     * The deposit owed on an invoice of $total at $percentage percent.
+     */
+    public static function depositFor(float $total, float $percentage): float
+    {
+        return round($total * $percentage / 100, 2);
+    }
+
     private function formatAmount(float $amount): string
     {
         return 'Rp '.number_format($amount, 0, ',', '.');

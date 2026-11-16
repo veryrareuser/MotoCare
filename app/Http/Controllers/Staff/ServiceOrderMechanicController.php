@@ -11,6 +11,7 @@ use App\Models\ServiceOrder;
 use App\Models\ServiceOrderMechanic;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class ServiceOrderMechanicController extends Controller
@@ -29,7 +30,7 @@ class ServiceOrderMechanicController extends Controller
             ? MechanicAssignmentRole::from($request->string('assignment_role')->toString())
             : null;
 
-        $assignServiceOrderMechanic->handle($serviceOrder, $mechanic, $role);
+        $assignServiceOrderMechanic->handle($serviceOrder, $mechanic, $request->user(), $role);
 
         return back()->with('success', $mechanic->name.' ditugaskan ke work order ini.');
     }
@@ -38,6 +39,7 @@ class ServiceOrderMechanicController extends Controller
      * Release a mechanic from the work order.
      */
     public function destroy(
+        Request $request,
         ServiceOrder $serviceOrder,
         ServiceOrderMechanic $assignment,
         UnassignServiceOrderMechanic $unassignServiceOrderMechanic,
@@ -46,7 +48,7 @@ class ServiceOrderMechanicController extends Controller
 
         abort_unless($assignment->service_order_id === $serviceOrder->getKey(), 404);
 
-        $unassignServiceOrderMechanic->handle($serviceOrder, $assignment);
+        $unassignServiceOrderMechanic->handle($serviceOrder, $assignment, $request->user());
 
         return back()->with('success', 'Mekanik dilepas dari work order ini.');
     }

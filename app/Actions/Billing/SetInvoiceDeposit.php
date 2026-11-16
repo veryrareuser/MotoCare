@@ -46,7 +46,7 @@ class SetInvoiceDeposit
                 'deposit_required' => $required,
                 'deposit_percentage' => $percentage,
                 'deposit_amount' => $required
-                    ? round((float) $locked->total_amount * $percentage / 100, 2)
+                    ? Invoice::depositFor((float) $locked->total_amount, $percentage)
                     : null,
             ]);
 
