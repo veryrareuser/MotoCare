@@ -19,15 +19,6 @@
             \App\Enums\UserRole::Owner => 'chart',
             default => 'dashboard',
         };
-
-        $quickActions = match ($role) {
-            \App\Enums\UserRole::Admin => ['Check-in booking', 'Buat servis walk-in', 'Assign mekanik'],
-            \App\Enums\UserRole::Mechanic => ['Lihat tugas aktif', 'Perbarui status servis', 'Catat sparepart terpakai'],
-            \App\Enums\UserRole::InventoryStaff => ['Tambah stok masuk', 'Sesuaikan stok', 'Lihat stok rendah'],
-            \App\Enums\UserRole::Cashier => ['Buka invoice draft', 'Catat pembayaran', 'Cetak kwitansi'],
-            \App\Enums\UserRole::Owner => ['Lihat laporan pendapatan', 'Lihat volume servis', 'Lihat stok rendah'],
-            default => [],
-        };
     @endphp
 
     <div class="space-y-6">
@@ -89,23 +80,44 @@
             <article class="rounded-2xl border border-line bg-white p-6 shadow-card sm:p-7">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Aktivitas Hari Ini</p>
-                        <h3 class="mt-2 text-lg font-semibold tracking-tight text-ink">Belum ada aktivitas</h3>
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Aktivitas Terkini</p>
+                        <h3 class="mt-2 text-lg font-semibold tracking-tight text-ink">
+                            {{ count($activities) > 0 ? 'Ringkasan operasional terbaru' : 'Belum ada aktivitas' }}
+                        </h3>
                     </div>
                     <span class="rounded-full bg-canvas px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">
-                        Kosong
+                        {{ count($activities) }} item
                     </span>
                 </div>
 
-                <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-canvas/60 px-6 py-10 text-center">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand-dark">
-                        <x-icon :name="$heroIcon" class="h-6 w-6" />
+                @if (count($activities) > 0)
+                    <div class="mt-5 space-y-2.5">
+                        @foreach ($activities as $activity)
+                            <a
+                                href="{{ $activity['url'] }}"
+                                class="flex items-center justify-between gap-3 rounded-xl border border-line bg-canvas/40 px-4 py-3 transition hover:border-brand/40 hover:bg-canvas"
+                            >
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-semibold text-ink">{{ $activity['title'] }}</p>
+                                    <p class="mt-0.5 truncate text-xs text-muted">{{ $activity['subtitle'] }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide {{ $activity['badgeTone'] }}">
+                                    {{ $activity['badge'] }}
+                                </span>
+                            </a>
+                        @endforeach
                     </div>
-                    <p class="mt-4 text-sm font-semibold text-ink">Data operasional belum tersedia</p>
-                    <p class="mt-1 max-w-sm text-xs leading-relaxed text-muted">
-                        Ringkasan antrean, servis, stok, dan pembayaran akan tampil di sini setelah modul terkait aktif.
-                    </p>
-                </div>
+                @else
+                    <div class="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-canvas/60 px-6 py-10 text-center">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand-dark">
+                            <x-icon :name="$heroIcon" class="h-6 w-6" />
+                        </div>
+                        <p class="mt-4 text-sm font-semibold text-ink">Belum ada data aktivitas</p>
+                        <p class="mt-1 max-w-sm text-xs leading-relaxed text-muted">
+                            Aktivitas operasional terbaru sesuai peran Anda akan tampil di sini.
+                        </p>
+                    </div>
+                @endif
             </article>
 
             <article class="rounded-2xl border border-line bg-white p-6 shadow-card sm:p-7">
@@ -114,16 +126,17 @@
 
                 <ul class="mt-5 space-y-2">
                     @foreach ($quickActions as $action)
-                        <li class="flex items-center justify-between gap-3 rounded-xl border border-line bg-canvas/50 px-4 py-3">
-                            <span class="text-sm font-medium text-ink/70">{{ $action }}</span>
-                            <span class="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-muted">Segera</span>
+                        <li>
+                            <a
+                                href="{{ $action['url'] }}"
+                                class="flex items-center justify-between gap-3 rounded-xl border border-line bg-canvas/50 px-4 py-3 text-sm font-medium text-ink transition hover:border-brand/40 hover:bg-brand-soft/40"
+                            >
+                                <span>{{ $action['label'] }}</span>
+                                <x-icon name="arrow-right" class="h-4 w-4 shrink-0 text-muted" />
+                            </a>
                         </li>
                     @endforeach
                 </ul>
-
-                <p class="mt-4 text-[11px] leading-relaxed text-muted">
-                    Tindakan akan aktif seiring modul operasional diselesaikan.
-                </p>
             </article>
         </section>
     </div>

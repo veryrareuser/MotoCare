@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Staff\BookingController;
+use App\Http\Controllers\Staff\CustomerController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\InvoiceController;
 use App\Http\Controllers\Staff\MaintenanceReminderController;
+use App\Http\Controllers\Staff\MechanicHistoryController;
+use App\Http\Controllers\Staff\ReportController;
 use App\Http\Controllers\Staff\ServiceOrderController;
 use App\Http\Controllers\Staff\ServiceOrderMechanicController;
 use App\Http\Controllers\Staff\ServiceOrderPartController;
@@ -227,5 +230,45 @@ Route::middleware(['auth'])->prefix('staff')->name('staff.')->group(function () 
         Route::delete('/spareparts/{sparepart}/compatibilities/{compatibility}', [SparepartCompatibilityController::class, 'destroy'])
             ->whereNumber(['sparepart', 'compatibility'])
             ->name('spareparts.compatibilities.destroy');
+
+        Route::get('/stock-in', [StockMovementController::class, 'create'])
+            ->name('stock-in.create');
+
+        Route::post('/stock-in', [StockMovementController::class, 'storeGlobal'])
+            ->name('stock-in.store');
+    });
+
+    Route::middleware('role:admin,inventory_staff,owner')->group(function () {
+        Route::get('/stock-movements', [StockMovementController::class, 'index'])
+            ->name('stock-movements.index');
+    });
+
+    Route::middleware('role:admin,owner')->group(function () {
+        Route::get('/customers', [CustomerController::class, 'index'])
+            ->name('customers.index');
+
+        Route::get('/customers/{customer}', [CustomerController::class, 'show'])
+            ->whereNumber('customer')
+            ->name('customers.show');
+    });
+
+    Route::middleware('role:admin')->group(function () {
+        Route::patch('/customers/{customer}/activate', [CustomerController::class, 'activate'])
+            ->whereNumber('customer')
+            ->name('customers.activate');
+
+        Route::patch('/customers/{customer}/deactivate', [CustomerController::class, 'deactivate'])
+            ->whereNumber('customer')
+            ->name('customers.deactivate');
+    });
+
+    Route::middleware('role:mechanic')->group(function () {
+        Route::get('/mechanic-history', MechanicHistoryController::class)
+            ->name('mechanic-history');
+    });
+
+    Route::middleware('role:owner')->group(function () {
+        Route::get('/reports', ReportController::class)
+            ->name('reports.index');
     });
 });
