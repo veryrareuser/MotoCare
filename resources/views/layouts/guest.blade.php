@@ -9,6 +9,7 @@
 
         <title>{{ $title }} — {{ config('app.name', 'MotoCare') }}</title>
 
+        <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800,900&display=swap" rel="stylesheet" />
 
@@ -19,8 +20,8 @@
             <aside class="relative hidden overflow-hidden bg-ink lg:flex lg:flex-col lg:justify-between lg:p-10">
                 <div class="pointer-events-none absolute -right-24 top-1/3 h-[420px] w-[420px] rounded-full border border-white/10"></div>
                 <div class="pointer-events-none absolute -right-10 top-1/3 h-[260px] w-[260px] rounded-full border border-white/10"></div>
-                <div class="pointer-events-none absolute -bottom-10 right-0 text-brand/10">
-                    <x-icon name="motorcycle" class="h-80 w-80" />
+                <div class="pointer-events-none absolute -bottom-10 right-0 opacity-15">
+                    <x-application-logo class="h-80 w-80" />
                 </div>
 
                 <a href="{{ route('home') }}" class="relative flex items-center gap-2.5">

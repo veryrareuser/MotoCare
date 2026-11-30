@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{{ config('app.name', 'MotoCare') }} — Mitra perawatan motor Anda</title>
 
+        <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800,900&display=swap" rel="stylesheet" />
 
@@ -96,7 +97,7 @@
                         <div class="absolute inset-0 rounded-full border border-white/5"></div>
                         <div class="absolute inset-10 rounded-full border border-white/5"></div>
                         <div class="absolute inset-20 rounded-full bg-white/[0.03]"></div>
-                        <x-icon name="motorcycle" class="relative h-40 w-40 text-brand sm:h-52 sm:w-52" />
+                        <x-application-logo class="relative h-40 w-40 sm:h-52 sm:w-52" />
                     </div>
                 </div>
             </section>
